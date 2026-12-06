@@ -10,16 +10,20 @@ import { randomSeedString } from './shared/rng.js';
 import { GameServer } from './server/GameServer.js';
 import { SaveStore, newSave } from './server/saves.js';
 import { createLocalPair, hostPeer, joinPeer, hostTabs, joinTabs, joinServer, looksLikeAddress } from './net/transports.js';
+import { hostRtc, joinRtc } from './net/rtc.js';
 import { GameClient } from './client/GameClient.js';
 import { preloadAll } from './client/assets.js';
 import { applyUiTextures } from './client/ui-textures.js';
 import { dateLabel } from './shared/seasons.js';
+import { PadNav } from './client/padnav.js';
 
 applyUiTextures();
 
 const params = new URLSearchParams(location.search);
 // ?net=tabs uses BroadcastChannel instead of WebRTC (test two tabs offline)
-const NET = params.get('net') === 'tabs' ? { host: hostTabs, join: joinTabs } : { host: hostPeer, join: joinPeer };
+const NET = params.get('net') === 'tabs' ? { host: hostTabs, join: joinTabs }
+  : params.get('net') === 'peerjs' ? { host: hostPeer, join: joinPeer } // (the old free PeerJS broker)
+  : { host: hostRtc, join: joinRtc }; // room codes through our matchmaker (net/rtc.js)
 // ?profile=2 lets you keep a second character in the same browser for testing
 const PROFILE_KEY = `fdg.profile${params.get('profile') ? `.${params.get('profile')}` : ''}`;
 
@@ -176,6 +180,15 @@ function setBusy(text) {
   $('#busy').textContent = text ?? '';
   for (const b of document.querySelectorAll('#title button')) b.disabled = !!text;
 }
+
+// A gamepad works the title screen too (padnav.js): pick a class, Play, a world... (the name is typed)
+const titleNav = new PadNav();
+(function titlePad() {
+  if ($('#title').classList.contains('hidden')) return; // (in the game: Input takes the pad over)
+  const pad = navigator.getGamepads?.().find((p) => p && p.connected);
+  if (pad) titleNav.update(pad, $('#title'));
+  requestAnimationFrame(titlePad);
+})();
 
 function showGame() {
   hero?.dispose();

@@ -166,11 +166,14 @@ export function looksLikeAddress(text) {
   return /[.:/]/.test(t) || /^localhost$/i.test(t) || (t.length > 0 && t.length !== 5);
 }
 
-/** "192.168.0.22:8080", "http://myserver.net", "wss://..." -> the server's WebSocket URL. */
+/** "192.168.0.22:8080", "http://myserver.net", "wss://..." -> the server's WebSocket URL. A bare domain
+ *  name with no port ("dungeon.example.com") is behind HTTPS (a reverse proxy), so it gets wss. */
 export function serverSocketUrl(address, pageProtocol = globalThis.location?.protocol) {
   let a = address.trim().replace(/\/+$/, '');
   if (/^https?:\/\//i.test(a)) a = a.replace(/^http/i, 'ws');
-  if (!/^wss?:\/\//i.test(a)) a = `${pageProtocol === 'https:' ? 'wss' : 'ws'}://${a}`;
+  const host = a.split('/')[0];
+  const bareDomain = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(host) && !/^[\d.]+$/.test(host);
+  if (!/^wss?:\/\//i.test(a)) a = `${pageProtocol === 'https:' || bareDomain ? 'wss' : 'ws'}://${a}`;
   const url = new URL(a);
   if (url.pathname === '/' || url.pathname === '') url.pathname = '/ws';
   return url.href;

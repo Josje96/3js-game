@@ -15,6 +15,7 @@ import { Interpolator } from './interp.js';
 import { Input } from './input.js';
 import { Hud } from './hud.js';
 import { Music, moodFor } from './music.js';
+import { TouchControls } from './touch.js';
 import { Sfx } from './sfx.js';
 import { Narrator } from './narrator.js';
 import { makeShadowKing, SHADOW_KING_TIMES } from './town.js';
@@ -171,6 +172,8 @@ export class GameClient {
     this.setupRenderer();
     this.input = new Input(this.renderer.domElement);
     this.hud = new Hud(document.getElementById('hud'), { onModalChange: (open) => { this.input.enabled = !open; } });
+    this.input.uiRoot = () => (this.hud.modalOpen ? this.hud.modal : null); // (a gamepad works its buttons)
+    this.touch = new TouchControls(this.input, this.renderer.domElement); // (tablets: touch.js)
     this.hud.onSpin = (dir) => { this.pos.rot += dir * Math.PI / 4; }; // dressing up: turn round to see the back
 
     conn.onMessage((msg) => this.onMessage(msg));
@@ -1565,6 +1568,7 @@ export class GameClient {
   }
 
   dispose() {
+    this.touch?.dispose();
     this.renderer.setAnimationLoop(null);
     this.renderer.domElement.remove();
     this.conn.close();

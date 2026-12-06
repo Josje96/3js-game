@@ -1,4 +1,6 @@
 // HTML overlay on top of the 3D canvas.
+import { rememberFocus, restoreFocus, focusFirst, inPadMode } from './padnav.js';
+import { oskRoot, closeOsk } from './osk.js';
 import { ITEMS, FORGE_RECIPES, SHOP_STOCK, SHOP_SECTIONS, SHOP_TIER_LEVELS, PET_SHOP_STOCK, shopTier, sellValue, isGear, PERKS, SMELT, SMELT_ORE } from '../shared/items.js';
 import { STATS, attackDamage, weaponStat } from '../shared/progression.js';
 import { CLASSES, HATS, CAPES, BACKS, DYES, CLOTHES, HAIRS, HAIR_COLORS, FACES, SKINS, STYLE_SLOTS, ownsStyle, BANK_OPEN_FEE, TIE_COLORS, BROWS, BANGS, BEARDS, LASHES } from '../shared/config.js';
@@ -458,7 +460,7 @@ export class Hud {
       // someone is typing in a box here (renaming a pet...): re-rendering would throw their typing
       // away (the world updates every second), so wait until they leave the box
       const typing = document.activeElement;
-      if (typing && this.modal.contains(typing) && (typing.tagName === 'INPUT' || typing.tagName === 'TEXTAREA')) {
+      if ((typing && this.modal.contains(typing) && (typing.tagName === 'INPUT' || typing.tagName === 'TEXTAREA')) || oskRoot()) { // (or on the on-screen keyboard)
         this.modalStale = true;
         return;
       }
@@ -466,6 +468,7 @@ export class Hud {
       // re-rendering replaces every element, so remember how far each scrolling part was scrolled
       const old = this.modal.firstChild;
       const scrolls = old ? [old, ...old.querySelectorAll('[data-scroll]')].map((e) => [e.dataset.scroll ?? 'box', e.scrollTop]) : [];
+      const focus = rememberFocus(this.modal); // (a gamepad's highlight stays on its button)
       this.modal.innerHTML = '';
       const box = el('div', 'modal panel');
       render(box);
@@ -476,6 +479,8 @@ export class Hud {
         const e = key === 'box' ? box : box.querySelector(`[data-scroll="${key}"]`);
         if (e) e.scrollTop = top;
       }
+      if (focus) restoreFocus(this.modal, focus);
+      else if (inPadMode()) focusFirst(this.modal);
     };
     this.refreshModal();
     this.modal.onfocusout = () => setTimeout(() => { if (this.modalStale) this.refreshModal?.(); }, 0);
@@ -484,6 +489,7 @@ export class Hud {
 
   closeModal() {
     if (!this.modalOpen || this.isFatal) return;
+    closeOsk();
     this.endTryOn();
     this.pendingBuy = null;
     this.modal.classList.add('hidden');

@@ -94,6 +94,9 @@ test('join box: a 5-letter code is a family code, anything else is a server addr
   for (const code of ['ABCDE', 'k3m9x']) assert.equal(looksLikeAddress(code), false, code);
   for (const addr of ['192.168.0.22:8080', 'localhost', 'myserver.net', 'http://x.y']) assert.equal(looksLikeAddress(addr), true, addr);
   assert.equal(serverSocketUrl('192.168.0.22:8080', 'http:'), 'ws://192.168.0.22:8080/ws');
+  assert.equal(serverSocketUrl('dungeon.example.com', 'http:'), 'wss://dungeon.example.com/ws'); // (behind a reverse proxy)
+  assert.equal(serverSocketUrl('192.168.0.22', 'http:'), 'ws://192.168.0.22/ws');
+  assert.equal(serverSocketUrl('localhost:8080', 'http:'), 'ws://localhost:8080/ws');
   assert.equal(serverSocketUrl('https://play.example.com', 'http:'), 'wss://play.example.com/ws');
   assert.equal(serverSocketUrl('myserver.net:9000', 'https:'), 'wss://myserver.net:9000/ws');
 });

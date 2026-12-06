@@ -48,7 +48,11 @@ export const BEDTIME_SECONDS = 3;
 
 export const SAVE_VERSION = 14;
 export const PROTOCOL_VERSION = 52;
-export const PEER_PREFIX = 'famdungeon-v1-'; // PeerJS ids are global; namespace ours
+export const PEER_PREFIX = 'famdungeon-v1-'; // PeerJS ids are global; namespace ours (only with ?net=peerjs)
+// The matchmaker that hands out room codes (net/rtc.js): the released game points at ours, e.g.
+// 'wss://play.example.com/signal'. Empty: the server this page came from (./server.sh --matchmaker).
+// ?mm=wss://… overrides it for testing.
+export const MATCHMAKER_URL = '';
 
 export const CLASSES = {
   Knight:       { model: 'Knight',       weapon: 'sword' },
